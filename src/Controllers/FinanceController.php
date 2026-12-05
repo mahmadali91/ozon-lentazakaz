@@ -83,7 +83,7 @@ final class FinanceController
             'user'     => $user,
             'plan'     => $plan,
             'period'   => $p,
-            'data'     => $data,
+            'fin'      => $data,
             'series'   => $series,
             'settings' => $settings,
             'stores'   => $stores,
@@ -206,7 +206,7 @@ final class FinanceController
             'period'  => $p,
             'types'   => $types,
             'tab'     => 'accruals',
-            'data'    => $data,
+            'fin'     => $data,
             'nav'     => 'finance',
         ], 'app');
     }

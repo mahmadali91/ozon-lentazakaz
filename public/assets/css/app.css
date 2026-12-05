@@ -779,3 +779,18 @@ label.check { display: inline-flex; gap: 6px; align-items: center; font-size: 13
 .fin-card summary { display: flex; gap: 10px; align-items: center; cursor: pointer; list-style: none; }
 .fin-card summary::-webkit-details-marker { display: none; }
 .fin-card-profit { text-align: right; display: flex; flex-direction: column; gap: 2px; }
+
+/* ---------- Схемы шагов в инструкции (вместо скриншотов) ---------- */
+.help-shot .hs { position: relative; display: block; border-radius: 14px; border: 1px solid var(--border); overflow: hidden;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, var(--surface)) 0%, var(--surface) 55%, color-mix(in srgb, var(--accent-2) 8%, var(--surface)) 100%);
+  aspect-ratio: 16 / 10; padding: 14px; }
+.help-shot .hs-bar { display: flex; gap: 5px; margin-bottom: 12px; }
+.help-shot .hs-bar i { width: 7px; height: 7px; border-radius: 50%; background: var(--border); }
+.help-shot .hs-body { display: flex; flex-direction: column; gap: 9px; padding: 10px 4px; }
+.help-shot .hs-line { display: block; height: 9px; border-radius: 6px; background: color-mix(in srgb, var(--accent) 18%, var(--surface-2)); }
+.help-shot .hs-line.w70 { width: 70%; } .help-shot .hs-line.w45 { width: 45%; } .help-shot .hs-line.w85 { width: 85%; } .help-shot .hs-line.w60 { width: 60%; }
+.help-shot .hs-cap { position: absolute; left: 14px; bottom: 12px; font-size: 12px; font-weight: 600; color: var(--accent-strong);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 999px; padding: 4px 10px; max-width: calc(100% - 28px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.help-shot.help-video .hs-play { position: absolute; inset: 0; margin: auto; width: 54px; height: 54px; display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: var(--accent); color: #fff; box-shadow: 0 8px 24px color-mix(in srgb, var(--accent) 45%, transparent); }
+.help-shot.help-video .hs-cap { left: 50%; transform: translateX(-50%); }

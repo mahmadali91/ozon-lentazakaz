@@ -1,7 +1,7 @@
 <?php
 $trial = (int) config('app.trial_days', 7);
 $shot = static fn(string $name, string $alt, string $cls = '') => '<figure class="shot ' . $cls . '"><div class="mock-bar"><i></i><i></i><i></i></div>'
-    . '<img src="/assets/img/screens/' . $name . '.webp" alt="' . e($alt) . '" loading="lazy" decoding="async"></figure>';
+    . '<img src="/assets/img/screens/' . $name . '.png" alt="' . e($alt) . '" loading="lazy" decoding="async"></figure>';
 ?>
 <section class="hero">
   <div class="container">
@@ -84,8 +84,8 @@ $shot = static fn(string $name, string $alt, string $cls = '') => '<figure class
         <p>Сайт удобно работает с телефона: лента, расчёт прибыли по отправлению, фильтры. А бот <a href="https://t.me/<?= e((string) config('telegram.bot_username', 'OzonLinkoz_bot')) ?>" target="_blank" rel="noopener">@<?= e((string) config('telegram.bot_username', 'OzonLinkoz_bot')) ?></a> пришлёт сообщение о каждом новом заказе, доставке, отмене или возврате — даже когда сайт закрыт.</p>
       </div>
       <div class="phone-pair">
-        <figure class="phone"><img src="/assets/img/screens/mobile-feed.webp" alt="Лента заказов на телефоне" loading="lazy" decoding="async"></figure>
-        <figure class="phone"><img src="/assets/img/screens/mobile-order.webp" alt="Расчёт прибыли по заказу на телефоне" loading="lazy" decoding="async"></figure>
+        <figure class="phone"><img src="/assets/img/screens/mobile-feed.png" alt="Лента заказов на телефоне" loading="lazy" decoding="async"></figure>
+        <figure class="phone"><img src="/assets/img/screens/mobile-order.png" alt="Расчёт прибыли по заказу на телефоне" loading="lazy" decoding="async"></figure>
       </div>
     </div>
   </div>

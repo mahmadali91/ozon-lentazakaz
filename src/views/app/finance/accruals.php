@@ -3,7 +3,7 @@ use App\Core\View;
 use App\Services\Finance;
 
 $cats = Finance::CATEGORIES;
-$byCat = $data['categories'] ?? [];
+$byCat = $fin['categories'] ?? [];
 $totalFees = array_sum(array_map('floatval', $byCat));
 ?>
 <div class="topbar"><h1>Начисления Ozon</h1><span class="muted small">Расшифровка услуг и удержаний</span></div>
@@ -15,9 +15,9 @@ $totalFees = array_sum(array_map('floatval', $byCat));
 <div class="kpis">
   <div class="card kpi"><div class="k-label">Всего услуг и удержаний</div><div class="k-value"><?= money(-$totalFees) ?></div>
     <div class="k-sub"><?= count($types) ?> видов начислений</div></div>
-  <div class="card kpi"><div class="k-label">Компенсации Ozon</div><div class="k-value pos"><?= money((float) ($data['totals']['compensation'] ?? 0)) ?></div></div>
-  <div class="card kpi"><div class="k-label">Реализовано товаров</div><div class="k-value"><?= money((float) ($data['totals']['revenue'] ?? 0) + (float) ($data['totals']['returns'] ?? 0)) ?></div></div>
-  <div class="card kpi"><div class="k-label">К оплате</div><div class="k-value"><?= money((float) ($data['totals']['payout'] ?? 0)) ?></div></div>
+  <div class="card kpi"><div class="k-label">Компенсации Ozon</div><div class="k-value pos"><?= money((float) ($fin['totals']['compensation'] ?? 0)) ?></div></div>
+  <div class="card kpi"><div class="k-label">Реализовано товаров</div><div class="k-value"><?= money((float) ($fin['totals']['revenue'] ?? 0) + (float) ($fin['totals']['returns'] ?? 0)) ?></div></div>
+  <div class="card kpi"><div class="k-label">К оплате</div><div class="k-value"><?= money((float) ($fin['totals']['payout'] ?? 0)) ?></div></div>
 </div>
 <div class="fin-grid">
   <div class="card">

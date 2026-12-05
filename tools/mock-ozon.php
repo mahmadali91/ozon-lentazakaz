@@ -289,7 +289,8 @@ function mz_products(): array
     foreach ($names as $i => $name) {
         $price = $prices[$i];
         $sku = 100000001 + $i;
-        $image = 'https://ir.ozone.ru/s3/multimedia-x/wc300/' . str_pad((string) ($i + 1), 10, '0', STR_PAD_LEFT) . '.jpg';
+        // Локальные демо-картинки из репозитория, чтобы скриншоты и тесты не зависели от внешнего CDN
+        $image = '/assets/img/demo/magnet-' . (($i % 6) + 1) . '.svg';
         $list[] = [
             'index' => $i,
             'sku' => $sku,
@@ -826,7 +827,8 @@ function mz_accruals_day(string $date): array
         return $cache[$date] = [];
     }
 
-    $base = (int) str_replace('-', '', $date) * 1000;
+    // accr_id = номер дня × 1000 + порядковый номер: уникальный рост, влезает в 32-битный int.
+    $base = intdiv((int) $start, 86400) * 1000;
     $rng = new MzRng(mz_hash('accruals:' . $date));
     $list = [];
     $sequence = 0;

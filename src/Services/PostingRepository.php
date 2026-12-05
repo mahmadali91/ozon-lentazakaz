@@ -287,7 +287,11 @@ final class PostingRepository
         $t = ['orders' => 0.0, 'buyout' => 0.0, 'loss' => 0.0, 'commission' => 0.0, 'logistics' => 0.0, 'no_cost' => 0, 'no_cost_items' => 0];
         $noCost = [];
         foreach ($rows as $p) {
-            $items = DB::all('SELECT * FROM posting_items WHERE store_id = ? AND posting_id = ?', [$p['store_id'], $p['id']]);
+            $items = DB::all("SELECT pi.*, pr.image, pr.cost_price, pr.commission_fbo, pr.commission_fbs, pr.commission_rfbs, pr.commission_fbp,
+                    pr.acquiring, pr.direct_flow_fbo, pr.direct_flow_fbs, pr.last_mile_fbo, pr.last_mile_fbs, pr.first_mile_fbs,
+                    pr.return_flow_fbo, pr.return_flow_fbs
+                FROM posting_items pi LEFT JOIN products pr ON pr.store_id = pi.store_id AND pr.sku = pi.sku
+                WHERE pi.store_id = ? AND pi.posting_id = ?", [$p['store_id'], $p['id']]);
             foreach ($items as $it) {
                 $b = UnitEcon::item($p, $it, $ctx, $profit);
                 if ($b === null) {

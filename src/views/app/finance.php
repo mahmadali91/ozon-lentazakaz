@@ -2,13 +2,13 @@
 use App\Core\View;
 use App\Services\Finance;
 
-$t = $data['totals'];
+$t = $fin['totals'];
 $rev = (float) $t['revenue'] + (float) $t['returns'];
-$pct = static fn(float $v) => $rev > 0 ? num_ru($v / $rev * 100, 1) . '%' : '—';
-$cls = static fn(float $v) => $v < 0 ? 'neg' : 'pos';
+$pct = static fn($v) => $rev > 0 ? num_ru((float) $v / $rev * 100, 1) . '%' : '—';
+$cls = static fn($v) => (float) $v < 0 ? 'neg' : 'pos';
 $cats = Finance::CATEGORIES;
 $monthsRu = ['01' => 'янв', '02' => 'фев', '03' => 'мар', '04' => 'апр', '05' => 'май', '06' => 'июн', '07' => 'июл', '08' => 'авг', '09' => 'сен', '10' => 'окт', '11' => 'ноя', '12' => 'дек'];
-$sourceLabel = $data['source'] === 'accruals' ? 'Начисления Ozon' : ($data['source'] === 'realization' ? 'Отчёт о реализации Ozon' : 'нет данных');
+$sourceLabel = $fin['source'] === 'accruals' ? 'Начисления Ozon' : ($fin['source'] === 'realization' ? 'Отчёт о реализации Ozon' : 'нет данных');
 $metrics = ['revenue' => 'Выручка', 'profit' => 'Чистая прибыль', 'payout' => 'К оплате', 'cost' => 'Себестоимость',
     'commission' => 'Комиссия', 'logistics' => 'Логистика', 'ads' => 'Продвижение', 'qty' => 'Продажи, шт', 'margin' => 'Маржа, %'];
 ?>
@@ -25,11 +25,11 @@ $metrics = ['revenue' => 'Выручка', 'profit' => 'Чистая прибы�
     <a class="btn btn-lg" href="/app/stores"><?= icon('plus', 18) ?> Подключить магазин</a></div>
 <?php return; endif; ?>
 
-<?php foreach (($data['hints'] ?? []) as $hint): ?>
+<?php foreach (($fin['hints'] ?? []) as $hint): ?>
   <div class="alert alert-info"><?= e($hint) ?></div>
 <?php endforeach; ?>
 
-<?php if ($data['source'] === 'none'): ?>
+<?php if ($fin['source'] === 'none'): ?>
   <div class="card empty"><div class="ico"><?= icon('chart', 30) ?></div><h3>За этот период данных пока нет</h3>
     <p>Выберите другой период. Финансы загружаются из Ozon раз в 6 часов — проверьте <a href="/app/finance/reports">«Отчёты Ozon»</a>,
       там видно, что уже загружено.</p></div>
@@ -115,7 +115,7 @@ $metrics = ['revenue' => 'Выручка', 'profit' => 'Чистая прибы�
             <th class="num">Продвижение</th><th class="num">К оплате</th><th class="num">Себестоимость</th><th class="num">Налог</th>
             <th class="num">Прибыль</th><th class="num">Маржа</th><th class="num">Шт</th></tr></thead>
           <tbody>
-          <?php foreach ($data['months'] as $ym => $m): $cats2 = $m['categories'] ?? []; ?>
+          <?php foreach ($fin['months'] as $ym => $m): $cats2 = $m['categories'] ?? []; ?>
             <tr>
               <td><?= e(($monthsRu[substr($ym, 5, 2)] ?? substr($ym, 5, 2)) . ' ' . substr($ym, 0, 4)) ?></td>
               <td class="num"><?= num_ru((float) $m['revenue'] + (float) $m['returns']) ?></td>
@@ -147,7 +147,7 @@ $metrics = ['revenue' => 'Выручка', 'profit' => 'Чистая прибы�
           <?php foreach ($cats as $key => $label): $v = (float) ($t['categories'][$key] ?? 0); if (abs($v) < 0.5) continue; ?>
             <tr><td><?= e($label) ?></td><td class="num"><?= num_ru(-$v) ?></td><td class="num"><?= $pct(abs($v)) ?></td></tr>
           <?php endforeach; ?>
-          <tr class="l-detail"><td>Всего услуг Ozon</td><td class="num b"><?= num_ru($t['fees_total'] ?? 0) ?></td><td class="num"><?= $pct(abs((float) ($t['fees_total'] ?? 0))) ?></td></tr>
+          <tr class="l-detail"><td>Всего услуг Ozon</td><td class="num b"><?= num_ru(-(float) ($t['fees_total'] ?? 0)) ?></td><td class="num"><?= $pct(abs((float) ($t['fees_total'] ?? 0))) ?></td></tr>
           </tbody>
         </table>
       </div>

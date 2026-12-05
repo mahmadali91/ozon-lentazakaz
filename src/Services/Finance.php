@@ -242,7 +242,7 @@ final class Finance
                 }
             }
             // Количество проданных единиц — из отчёта о реализации (в начислениях количества нет)
-            $qty = DB::all("SELECT DATE_FORMAT(month, '%Y-%m') ym, sku, COALESCE(SUM(sales_qty - return_qty),0) qty
+            $qty = DB::all("SELECT month ym, sku, COALESCE(SUM(sales_qty - return_qty),0) qty
                 FROM fin_realization WHERE store_id IN ($in) AND month BETWEEN ? AND ? GROUP BY ym, sku",
                 [substr($from, 0, 7), substr($to, 0, 7)]);
             foreach ($qty as $r) {

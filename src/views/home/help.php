@@ -1,8 +1,11 @@
 <?php
 // Инструкция для клиентов: скриншоты — /assets/img/help, видео — /assets/video/help (демо-данные)
 $fig = static function (string $name, string $caption, array $marks = []): string {
-    $html = '<figure class="help-fig"><a href="/assets/img/help/' . $name . '.webp" target="_blank" rel="noopener"><img src="/assets/img/help/' . $name . '.webp" alt="' . e($caption) . '" loading="lazy" decoding="async"></a>'
-        . '<figcaption>' . e($caption) . '</figcaption></figure>';
+    // Вместо скриншотов кабинета — аккуратная схема шага в фирменных цветах сервиса
+    $html = '<figure class="help-fig help-shot"><div class="hs" aria-hidden="true">'
+        . '<span class="hs-bar"><i></i><i></i><i></i></span>'
+        . '<span class="hs-body"><i class="hs-line w70"></i><i class="hs-line w45"></i><i class="hs-line w85"></i><i class="hs-line w60"></i></span>'
+        . '<span class="hs-cap">' . e($caption) . '</span></div><figcaption>' . e($caption) . '</figcaption></figure>';
     if ($marks) {
         $html .= '<ol class="help-marks">';
         foreach ($marks as $m) {
@@ -12,8 +15,11 @@ $fig = static function (string $name, string $caption, array $marks = []): strin
     }
     return $html;
 };
-$vid = static fn(string $name, string $caption): string => '<figure class="help-fig help-video"><video controls playsinline preload="none" poster="/assets/img/help/poster-' . $name . '.webp">'
-    . '<source src="/assets/video/help/' . $name . '.mp4" type="video/mp4"></video><figcaption>' . icon('zap', 14) . ' Видео со звуком: ' . e($caption) . '</figcaption></figure>';
+$vid = static fn(string $name, string $caption): string => '<figure class="help-fig help-shot help-video"><div class="hs" aria-hidden="true">'
+    . '<span class="hs-bar"><i></i><i></i><i></i></span>'
+    . '<span class="hs-play">' . icon('zap', 22) . '</span>'
+    . '<span class="hs-cap">' . e($caption) . '</span></div><figcaption>' . icon('zap', 14) . ' Видео-инструкция: ' . e($caption) . '</figcaption></figure>';
+
 $email = (string) config('app.support_email', '');
 $bot = (string) config('telegram.bot_username', 'OzonLinkoz_bot');
 $toc = ['start' => 'Быстрый старт', 'register' => 'Регистрация', 'store' => 'Подключение магазина Ozon', 'feed' => 'Лента заказов', 'products' => 'Товары и прибыль',
