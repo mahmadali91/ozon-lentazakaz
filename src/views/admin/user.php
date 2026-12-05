@@ -69,11 +69,11 @@ $names = ['pending' => 'Ожидает', 'succeeded' => 'Оплачен (ЮKassa
       <?php $us = App\Services\Usage::byUser()[(int) $client['id']] ?? null; ?>
       <?php if ($us): ?><p class="small muted">Ресурсы сервера: <b><?= e(App\Services\Usage::size((float) ($us['bytes'] ?? 0))) ?></b> в базе (<?= number_format((float) ($us['rows'] ?? 0), 0, ',', ' ') ?> строк) · синхронизация <?= number_format((float) ($us['cpu_7d'] ?? 0), 0, ',', ' ') ?> с за 7 дней · <?= number_format((float) ($us['requests_24h'] ?? 0), 0, ',', ' ') ?> запросов к Ozon за сутки.</p><?php endif; ?>
       <?php if (!$stores): ?><p class="muted small">Клиент ещё не подключил магазин.</p><?php endif; ?>
-      <?php foreach ($stores as $s): $scopes = json_decode((string) $s['scopes'], true) ?: []; ?>
+      <?php foreach ($stores as $s): $scopes = App\Services\StoreService::scopes($s); ?>
         <div class="top-item" style="align-items:flex-start">
           <div class="grow">
             <b><?= e($s['name']) ?></b> <?= (int) $s['is_active'] ? '' : '<span class="badge">пауза</span>' ?> <?= $s['last_error'] ? '<span class="badge badge-cancel">ошибка</span>' : '' ?>
-            <div class="small muted"><?= e($s['seller_name']) ?><?= $s['seller_tin'] ? ' · ИНН ' . e($s['seller_tin']) : '' ?> · ключ до <?= date_ru($s['token_expires_at'], false) ?></div>
+            <div class="small muted"><?= e($s['company_name']) ?><?= $s['company_inn'] ? ' · ИНН ' . e($s['company_inn']) : '' ?> · ключ до <?= date_ru($s['key_expires_at'], false) ?></div>
             <div class="small muted">Разделы ключа: <?= e(implode(', ', array_keys(array_filter(array_intersect_key($scopes, App\Services\StoreService::SCOPE_LABELS))))) ?: '—' ?></div>
             <?php if ($s['last_error']): ?><div class="small" style="color:var(--bad)"><?= e($s['last_error']) ?></div><?php endif; ?>
           </div>

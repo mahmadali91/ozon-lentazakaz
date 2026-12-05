@@ -102,6 +102,6 @@ final class Cron
         DB::exec('DELETE FROM sync_log WHERE created_at < ?', [date('Y-m-d H:i:s', time() - 3 * 86400)]);
         DB::exec('DELETE FROM password_resets WHERE expires_at < ?', [now()]);
         // Заказы храним 120 дней
-        DB::exec('DELETE FROM orders WHERE order_created_at < ?', [date('Y-m-d H:i:s', time() - 120 * 86400)]);
+        DB::exec('DELETE FROM postings WHERE created_at < ?', [date('Y-m-d H:i:s', time() - 120 * 86400)]);
     }
 }
