@@ -28,6 +28,13 @@ final class AuthController
             redirect('/login');
         }
         $user = DB::one('SELECT * FROM users WHERE email = ?', [$email]);
+        // Вход по короткому логину (как «Admin» в инструкции хостинга): часть email до @, если она одна в базе
+        if (!$user && $email !== '' && !str_contains($email, '@')) {
+            $matches = DB::all('SELECT * FROM users WHERE email LIKE ? LIMIT 2', [$email . '@%']);
+            if (count($matches) === 1) {
+                $user = $matches[0];
+            }
+        }
         if (!$user || !password_verify($password, $user['password_hash'])) {
             Auth::recordAttempt();
             flash('error', 'Неверный логин или пароль.');
