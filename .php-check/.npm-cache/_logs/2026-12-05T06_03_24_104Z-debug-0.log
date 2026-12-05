@@ -1,0 +1,37 @@
+0 verbose cli /Users/ali/.local/node-v24.22.0-darwin-arm64/bin/node /Users/ali/.local/node/bin/npm
+1 info using npm@11.19.1
+2 info using node@v24.22.0
+3 silly config load:file:/Users/ali/.local/node-v24.22.0-darwin-arm64/lib/node_modules/npm/npmrc
+4 silly config load:file:/Users/ali/Desktop/CLD/oz.linkoz.ru/.php-check/.npmrc
+5 silly config load:file:/Users/ali/.npmrc
+6 silly config load:file:/Users/ali/.local/node-v24.22.0-darwin-arm64/etc/npmrc
+7 verbose title npm i php-parser@3.2.5
+8 verbose argv "i" "php-parser@3.2.5" "--no-audit" "--no-fund" "--cache" "./.npm-cache"
+9 verbose logfile logs-max:10 dir:/Users/ali/Desktop/CLD/oz.linkoz.ru/.php-check/.npm-cache/_logs/2026-12-05T06_03_24_104Z-
+10 verbose logfile /Users/ali/Desktop/CLD/oz.linkoz.ru/.php-check/.npm-cache/_logs/2026-12-05T06_03_24_104Z-debug-0.log
+11 silly logfile done cleaning log files
+12 silly install-scripts no package.json at prefix Could not read package.json: Error: ENOENT: no such file or directory, open '/Users/ali/Desktop/CLD/oz.linkoz.ru/.php-check/package.json'
+13 silly packumentCache heap:4496293888 maxSize:1124073472 maxEntrySize:562036736
+14 silly idealTree buildDeps
+15 silly fetch manifest php-parser@3.2.5
+16 silly packumentCache full:https://registry.npmjs.org/php-parser cache-miss
+17 http fetch GET 200 https://registry.npmjs.org/php-parser 128ms (cache miss)
+18 silly packumentCache full:https://registry.npmjs.org/php-parser set size:undefined disposed:false
+19 silly placeDep ROOT php-parser@3.2.5 OK for:  want: 3.2.5
+20 silly reify moves {}
+21 http cache php-parser@https://registry.npmjs.org/php-parser/-/php-parser-3.2.5.tgz 0ms (cache hit)
+22 silly tarball no local data for php-parser@https://registry.npmjs.org/php-parser/-/php-parser-3.2.5.tgz. Extracting by manifest.
+23 http fetch GET 200 https://registry.npmjs.org/npm 199ms
+24 http fetch GET 200 https://registry.npmjs.org/php-parser/-/php-parser-3.2.5.tgz 77ms (cache miss)
+25 silly ADD node_modules/php-parser
+26 verbose cwd /Users/ali/Desktop/CLD/oz.linkoz.ru/.php-check
+27 verbose os Darwin 27.2.0
+28 verbose node v24.22.0
+29 verbose npm  v11.19.1
+30 notice
+30 notice New major version of npm available! 11.19.1 -> 12.2.3
+30 notice Changelog: https://github.com/npm/cli/releases/tag/v12.2.3
+30 notice To update run: npm install -g npm@12.2.3
+30 notice  { force: true, Symbol(proc-log.meta): true }
+31 verbose exit 0
+32 info ok

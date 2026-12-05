@@ -1,0 +1,10 @@
+const fs = require('fs');
+const parser = require('php-parser');
+const engine = new parser.Engine({ parser: { extractDoc: false, suppressErrors: false, version: '8.1' }, ast: { withPositions: false } });
+const ast = engine.parseCode(fs.readFileSync('../tools/mock-ozon.php', 'utf8'), 'x');
+const fn = ast.children.find((n) => n.kind === 'function' && n.name.name === 'mz_spread');
+console.log(JSON.stringify({ arguments: fn.arguments, body: fn.body, type: fn.type }, null, 1).slice(0, 1500));
+const cls = ast.children.find((n) => n.kind === 'class');
+console.log('CLASS', cls.name, JSON.stringify(cls.body[0]).slice(0, 700));
+const acc = ast.children.find((n) => n.kind === 'function' && n.name.name === 'mz_accruals_day');
+console.log('ACC nodes', acc.body.children.slice(0,3).map(n=>n.kind));

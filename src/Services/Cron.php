@@ -25,8 +25,8 @@ final class Cron
                 FROM stores s JOIN users u ON u.id = s.user_id
                 WHERE s.is_active = 1 AND u.is_blocked = 0
                 ORDER BY COALESCE(LEAST(
-                    COALESCE(s.feed_next_at, \'1970-01-01\'), COALESCE(s.mp_next_at, \'1970-01-01\'),
-                    COALESCE(s.stats_next_at, \'1970-01-01\')), \'1970-01-01\')');
+                    COALESCE(s.fbs_next_at, \'1970-01-01\'), COALESCE(s.fbo_next_at, \'1970-01-01\'),
+                    COALESCE(s.returns_next_at, \'1970-01-01\')), \'1970-01-01\'), COALESCE(s.cards_next_at, \'1970-01-01\')');
 
             $allowed = [];
             foreach ($stores as $store) {
