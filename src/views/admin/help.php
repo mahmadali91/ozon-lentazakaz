@@ -19,7 +19,8 @@ $vid = static fn(string $name, string $caption): string => '<figure class="help-
     . '<span class="hs-bar"><i></i><i></i><i></i></span>'
     . '<span class="hs-play">' . icon('zap', 22) . '</span>'
     . '<span class="hs-cap">' . e($caption) . '</span></div><figcaption>' . icon('zap', 14) . ' Видео-инструкция: ' . e($caption) . '</figcaption></figure>';
-
+$cronCmd = '/usr/local/bin/php' . PHP_MAJOR_VERSION . '.' . PHP_MINOR_VERSION;
+$toc = ['dash' => 'Дашборд', 'cron' => 'Фоновая синхронизация (CRON)', 'clients' => 'Клиенты', 'client' => 'Карточка клиента и тарифы', 'payments' => 'Платежи',
     'settings' => 'Настройки сервиса', 'api' => 'API и Claude', 'update' => 'Обновление сайта', 'trouble' => 'Если что-то не работает'];
 ?>
 <div class="topbar"><h1>Инструкция администратора</h1></div>
