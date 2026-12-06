@@ -33,6 +33,12 @@ final class FinanceController
             redirect('/app/billing');
         }
         $storeIds = StoreService::visibleIds((int) $account['id'], $plan);
+        // Начисления Ozon приходят в валюте расчётов (обычно RUB), а цены кабинета могут быть в KGS/BYN — не смешиваем
+        if ($storeIds) {
+            $in = implode(',', array_map('intval', $storeIds));
+            $fin = (string) (DB::value("SELECT fin_currency FROM stores WHERE id IN ($in) AND fin_currency IS NOT NULL AND fin_currency <> '' LIMIT 1") ?: 'RUB');
+            currency_use($fin);
+        }
         return [$account, $plan, $storeIds];
     }
 

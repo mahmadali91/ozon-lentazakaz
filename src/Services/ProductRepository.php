@@ -63,10 +63,41 @@ final class ProductRepository
         ]);
     }
 
+    /** Кэш соответствий product_id/offer_id → sku для цен: в /v5/product/info/prices поля sku нет. */
+    private static array $skuCache = [];
+
+    private static function resolveSku(int $storeId, array $item): int
+    {
+        $sku = (int) ($item['sku'] ?? 0);
+        if ($sku > 0) {
+            return $sku;
+        }
+        if (!isset(self::$skuCache[$storeId])) {
+            self::$skuCache[$storeId] = ['pid' => [], 'offer' => []];
+            foreach (DB::all('SELECT sku, product_id, offer_id FROM products WHERE store_id = ?', [$storeId]) as $p) {
+                if ($p['product_id'] !== null && (int) $p['product_id'] > 0) {
+                    self::$skuCache[$storeId]['pid'][(string) (int) $p['product_id']] = (int) $p['sku'];
+                }
+                if ($p['offer_id'] !== null && $p['offer_id'] !== '') {
+                    self::$skuCache[$storeId]['offer'][mb_strtolower((string) $p['offer_id'])] = (int) $p['sku'];
+                }
+            }
+        }
+        $pid = isset($item['product_id']) ? (string) (int) $item['product_id'] : '';
+        if ($pid !== '' && isset(self::$skuCache[$storeId]['pid'][$pid])) {
+            return (int) self::$skuCache[$storeId]['pid'][$pid];
+        }
+        $offer = isset($item['offer_id']) ? mb_strtolower(trim((string) $item['offer_id'])) : '';
+        if ($offer !== '' && isset(self::$skuCache[$storeId]['offer'][$offer])) {
+            return (int) self::$skuCache[$storeId]['offer'][$offer];
+        }
+        return 0;
+    }
+
     /** Цены и тарифы Ozon из /v5/product/info/prices. */
     public static function applyPrice(int $storeId, array $item): void
     {
-        $sku = (int) ($item['sku'] ?? 0);
+        $sku = self::resolveSku($storeId, $item);
         if ($sku <= 0) {
             return;
         }

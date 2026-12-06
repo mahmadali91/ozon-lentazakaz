@@ -248,10 +248,13 @@ final class OzonClient
 
     // ------------------------------------------------------------- возвраты
 
-    /** Возвраты FBO/FBS: POST /v1/returns/list. */
-    public function returnsList(array $filter, int $limit = 500, int $offset = 0): array
+    /** Возвраты FBO/FBS: POST /v1/returns/list. Пагинация — last_id последнего возврата (offset не поддерживается). */
+    public function returnsList(array $filter, int $limit = 500, int $lastId = 0): array
     {
-        $body = ['filter' => $filter, 'limit' => max(1, min(1000, $limit)), 'offset' => max(0, $offset)];
+        $body = ['filter' => $filter, 'limit' => max(1, min(500, $limit))];
+        if ($lastId > 0) {
+            $body['last_id'] = $lastId;
+        }
         return $this->request('POST', '/v1/returns/list', $body);
     }
 

@@ -294,10 +294,12 @@ final class SyncService
         $sinceTs = max($sinceTs, strtotime('today') - 90 * 86400);
         $to = time();
         $filter = ['logistic_return_date' => ['time_from' => self::iso($sinceTs), 'time_to' => self::iso($to)]];
-        $offset = 0;
+        $lastId = 0;
         $count = 0;
+        $pages = 0;
         do {
-            $resp = $this->oz->returnsList($filter, 100, $offset);
+            // Ozon пагинирует возвраты по last_id (offset игнорируется — иначе бесконечно одна страница)
+            $resp = $this->oz->returnsList($filter, 500, $lastId);
             $rows = (array) ($resp['returns'] ?? []);
             foreach ($rows as $r) {
                 if (empty($r['id'])) {
@@ -330,8 +332,10 @@ final class SyncService
                 }
                 $count++;
             }
-            $offset += 100;
-        } while (count($rows) === 100 && $offset < 5000);
+            $ids = array_map(static fn($r) => (int) ($r['id'] ?? 0), $rows);
+            $lastId = $ids ? max($ids) : 0;
+            $pages++;
+        } while (!empty($resp['has_next']) && $lastId > 0 && $pages < 40);
 
         DB::exec('UPDATE stores SET returns_high = ?, returns_ok_at = ? WHERE id = ?', [date('Y-m-d H:i:s', $to), now(), $this->store['id']]);
         $this->store['returns_high'] = date('Y-m-d H:i:s', $to);
@@ -489,6 +493,10 @@ final class SyncService
                 throw $e;
             }
             $rows = (array) ($resp['result']['rows'] ?? $resp['rows'] ?? []);
+            if (!$rows) {
+                // Отчёт за месяц ещё не сформирован — не стираем то, что уже загружено
+                continue;
+            }
             DB::exec('DELETE FROM fin_realization WHERE store_id = ? AND month = ?', [$storeId, $ym]);
             $pdo = DB::pdo();
             $stmt = $pdo->prepare('INSERT INTO fin_realization (store_id, month, row_number, posting_number, sku, offer_id, name, barcode, order_date,
@@ -510,9 +518,12 @@ final class SyncService
                     $ratio = $num($r['commission_ratio'] ?? 0);
                     $qty = (int) ($dc['quantity'] ?? $item['quantity'] ?? 0);
                     $salesTotal = round($price * ($qty > 0 ? $qty : 0), 2);
+                    // posting_number и sku входят в первичный ключ — только не-null значения
+                    $postingNo = mb_substr((string) ($order['posting_number'] ?? ''), 0, 64);
+                    $skuVal = isset($item['sku']) ? (int) $item['sku'] : 0;
                     $stmt->execute([
-                        $storeId, $ym, (int) ($r['row_number'] ?? $i + 1), mb_substr((string) ($order['posting_number'] ?? ''), 0, 64) ?: null,
-                        isset($item['sku']) ? (int) $item['sku'] : null, mb_substr((string) ($item['offer_id'] ?? ''), 0, 120) ?: null,
+                        $storeId, $ym, (int) ($r['row_number'] ?? $i + 1), $postingNo,
+                        $skuVal, mb_substr((string) ($item['offer_id'] ?? ''), 0, 120) ?: null,
                         mb_substr((string) ($item['name'] ?? ''), 0, 255) ?: null, mb_substr((string) ($item['barcode'] ?? ''), 0, 64) ?: null,
                         isset($order['created_date']) && $order['created_date'] ? substr((string) $order['created_date'], 0, 10) : null,
                         $price, $ratio, $qty, $price, $salesTotal, round($salesTotal * $ratio, 2), $num($dc['bonus'] ?? 0), $num($dc['stars'] ?? 0),
@@ -566,7 +577,8 @@ final class SyncService
             $processed++;
             $day = date('Y-m-d', strtotime($day) + 86400);
             $lastId = '';
-            if ($processed >= 3) {
+            // По 30 дней за проход: история за 12 месяцев догружается за ~13 запусков cron
+            if ($processed >= 30) {
                 break;
             }
         }
@@ -615,6 +627,11 @@ final class SyncService
                 $postingNumber = (string) ($posting['posting_number'] ?? $a['unit_number'] ?? '');
                 $schema = isset($posting['delivery_schema']) ? mb_substr((string) $posting['delivery_schema'], 0, 16) : null;
                 $currency = $cur($a['total_amount'] ?? null);
+                // Валюта начислений (у продавцов из КГ/РБ бывает не равна валюте цен кабинета)
+                if ($currency !== null && $currency !== '' && $currency !== ($this->store['fin_currency'] ?? null)) {
+                    DB::exec('UPDATE stores SET fin_currency = ? WHERE id = ?', [$currency, $storeId]);
+                    $this->store['fin_currency'] = $currency;
+                }
                 $put = static function (string $kind, ?int $sku, ?int $typeId, string $typeName, float $amount, array $extra = []) use (
                     $stmt, $storeId, $accrualId, $date, $postingNumber, $schema, $currency, $types, &$n
                 ): void {

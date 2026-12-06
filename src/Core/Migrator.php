@@ -11,7 +11,7 @@ namespace App\Core;
 final class Migrator
 {
     /** Меняйте при изменении database/schema.sql — схема будет применена заново (идемпотентно). */
-    public const VERSION = 1;
+    public const VERSION = 2;
 
     public static function ensure(): void
     {
@@ -25,6 +25,11 @@ final class Migrator
         }
         try {
             $version = (int) DB::setting('schema_version', '0');
+            if ($version < 2) {
+                // v2: роли ключа Ozon не влезали в VARCHAR(1000) — храним TEXT; валюта финансов отдельно от цен (KGS/RUB)
+                self::run('ALTER TABLE stores MODIFY roles TEXT NULL');
+                self::addColumn('stores', 'fin_currency', 'VARCHAR(8) NULL AFTER currency');
+            }
             if ($version < self::VERSION) {
                 self::applySchema();
                 DB::setSetting('schema_version', (string) self::VERSION);
@@ -35,6 +40,30 @@ final class Migrator
                 flock($lock, LOCK_UN);
                 fclose($lock);
             }
+        }
+    }
+
+    /** Выполняет DDL, игнорируя «уже существует» (повторный запуск, параллельные запросы). */
+    private static function run(string $sql): void
+    {
+        try {
+            DB::pdo()->exec($sql);
+        } catch (\PDOException $e) {
+            $code = (int) ($e->errorInfo[1] ?? 0);
+            if (!in_array($code, [1050, 1060, 1061, 1826, 121], true)) {
+                throw $e;
+            }
+        }
+    }
+
+    private static function addColumn(string $table, string $column, string $definition): void
+    {
+        $exists = DB::value(
+            'SELECT COUNT(*) FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?',
+            [$table, $column]
+        );
+        if (!(int) $exists) {
+            self::run("ALTER TABLE $table ADD COLUMN $column $definition");
         }
     }
 
