@@ -603,11 +603,11 @@ final class SyncService
     {
         $pdo = DB::pdo();
         $stmt = $pdo->prepare('INSERT INTO fin_accruals (store_id, accrual_id, day, kind, posting_number, sku, type_id, type_name, amount, currency,
-                sale_amount, sale_price, seller_price, commission, sale_commission, bonus, coinvestment, delivery, delivery_schema, source, accr_key, created_at)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+                sale_amount, sale_price, seller_price, commission, sale_commission, bonus, coinvestment, delivery, qty, delivery_schema, source, accr_key, created_at)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
             ON DUPLICATE KEY UPDATE amount = VALUES(amount), type_name = VALUES(type_name), sale_amount = VALUES(sale_amount),
                 commission = VALUES(commission), sale_commission = VALUES(sale_commission), bonus = VALUES(bonus),
-                coinvestment = VALUES(coinvestment), delivery = VALUES(delivery), created_at = VALUES(created_at)');
+                coinvestment = VALUES(coinvestment), delivery = VALUES(delivery), qty = VALUES(qty), created_at = VALUES(created_at)');
         $types = [];
         foreach (DB::all('SELECT type_id, name FROM fin_accrual_types WHERE store_id = ?', [$storeId]) as $t) {
             $types[(int) $t['type_id']] = (string) $t['name'];
@@ -650,7 +650,7 @@ final class SyncService
                         $typeName !== '' ? mb_substr($typeName, 0, 160) : ($typeId !== null ? ($types[$typeId] ?? null) : null), $amount, $currency,
                         $extra['sale_amount'] ?? 0, $extra['sale_price'] ?? 0, $extra['seller_price'] ?? 0, $extra['commission'] ?? 0,
                         $extra['sale_commission'] ?? 0, $extra['bonus'] ?? 0, $extra['coinvestment'] ?? 0, $extra['delivery'] ?? 0,
-                        $extra['schema'] ?? $schema, 'accrual', $key, now(),
+                        (int) ($extra['qty'] ?? 0), $extra['schema'] ?? $schema, 'accrual', $key, now(),
                     ]);
                     $n++;
                 };
@@ -667,9 +667,11 @@ final class SyncService
                     $coinvest = $num($comm['coinvestment'] ?? 0);
                     $deliveryTotal = $num($delivery['total_accrued'] ?? 0);
                     if ($saleAmount !== 0.0 || $commission !== 0.0 || $sellerPrice !== 0.0) {
+                        $qtySale = $salePrice > 0 ? max(1, (int) round($saleAmount / $salePrice)) : 0;
                         $put('sale', $sku, null, 'Реализация', $saleAmount, [
                             'sale_amount' => $saleAmount, 'sale_price' => $salePrice, 'seller_price' => $sellerPrice,
                             'commission' => $commission, 'sale_commission' => $saleCommission, 'bonus' => $bonus, 'coinvestment' => $coinvest,
+                            'qty' => $qtySale,
                         ]);
                     }
                     foreach ((array) ($delivery['services'] ?? []) as $sv) {

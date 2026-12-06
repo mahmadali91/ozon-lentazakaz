@@ -55,11 +55,15 @@ final class PostingRepository
         $qty = 0;
         $currency = null;
         foreach ($products as $pr) {
-            $p = (float) ($pr['price'] ?? 0);
+            // FBO отдаёт price объектом {amount, currency}, FBS — числом или объектом
+            $raw = $pr['price'] ?? 0;
+            $p = is_array($raw) ? (float) ($raw['amount'] ?? 0) : (float) $raw;
             $q = (int) ($pr['quantity'] ?? 1);
             $total += $p * $q;
             $qty += $q;
-            $currency ??= isset($pr['currency_code']) ? (string) $pr['currency_code'] : null;
+            $currency ??= is_array($raw)
+                ? (isset($raw['currency']) ? (string) $raw['currency'] : null)
+                : (isset($pr['currency_code']) ? (string) $pr['currency_code'] : null);
         }
         $currency = strtoupper((string) ($a['currency_code'] ?? $currency ?? ''));
         $cancel = is_array($o['cancellation'] ?? null) ? $o['cancellation'] : [];
@@ -116,8 +120,10 @@ final class PostingRepository
                 quantity = VALUES(quantity), price = VALUES(price), currency = VALUES(currency)', [
                 $storeId, $postingId, $sku, isset($pr['offer_id']) ? mb_substr((string) $pr['offer_id'], 0, 120) : null,
                 isset($pr['name']) ? mb_substr((string) $pr['name'], 0, 255) : null, max(1, (int) ($pr['quantity'] ?? 1)),
-                isset($pr['price']) ? round((float) $pr['price'], 2) : null,
-                isset($pr['currency_code']) ? strtoupper((string) $pr['currency_code']) : null,
+                is_array($pr['price'] ?? null) ? round((float) ($pr['price']['amount'] ?? 0), 2) : (isset($pr['price']) ? round((float) $pr['price'], 2) : null),
+                is_array($pr['price'] ?? null)
+                    ? (isset($pr['price']['currency']) ? strtoupper((string) $pr['price']['currency']) : null)
+                    : (isset($pr['currency_code']) ? strtoupper((string) $pr['currency_code']) : null),
             ]);
             ProductRepository::remember($storeId, $sku, $pr['offer_id'] ?? null, $pr['name'] ?? null);
         }

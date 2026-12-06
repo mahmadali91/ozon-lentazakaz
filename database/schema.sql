@@ -260,6 +260,7 @@ CREATE TABLE IF NOT EXISTS fin_accruals (
   bonus          DECIMAL(14,2) NOT NULL DEFAULT 0,
   coinvestment   DECIMAL(14,2) NOT NULL DEFAULT 0,
   delivery       DECIMAL(14,2) NOT NULL DEFAULT 0,
+  qty            INT NOT NULL DEFAULT 0,
   delivery_schema VARCHAR(16) NULL,
   source         VARCHAR(12) NOT NULL DEFAULT 'accrual',
   accr_key       CHAR(32) NOT NULL,

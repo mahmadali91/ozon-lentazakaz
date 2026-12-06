@@ -11,7 +11,7 @@ namespace App\Core;
 final class Migrator
 {
     /** Меняйте при изменении database/schema.sql — схема будет применена заново (идемпотентно). */
-    public const VERSION = 2;
+    public const VERSION = 3;
 
     public static function ensure(): void
     {
@@ -29,6 +29,10 @@ final class Migrator
                 // v2: роли ключа Ozon не влезали в VARCHAR(1000) — храним TEXT; валюта финансов отдельно от цен (KGS/RUB)
                 self::run('ALTER TABLE stores MODIFY roles TEXT NULL');
                 self::addColumn('stores', 'fin_currency', 'VARCHAR(8) NULL AFTER currency');
+            }
+            if ($version < 3) {
+                // v3: количество в начислениях — чтобы считать себестоимость и прибыль по месяцам без отчёта о реализации
+                self::addColumn('fin_accruals', 'qty', 'INT NOT NULL DEFAULT 0 AFTER delivery');
             }
             if ($version < self::VERSION) {
                 self::applySchema();

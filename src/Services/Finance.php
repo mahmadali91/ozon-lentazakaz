@@ -33,6 +33,7 @@ final class Finance
         'fbo_services'       => 'Услуги FBO: сборка, хранение, размещение',
         'utilization'        => 'Утилизация',
         'compensation'       => 'Компенсации и декомпенсации',
+        'seller_bonus'       => 'Бонусы продавца',
         'stars'              => 'Звёздные товары',
         'points'             => 'Баллы за скидку и лояльность',
         'other_services'     => 'Прочие услуги',
@@ -184,6 +185,9 @@ final class Finance
         $cats = [];
         $byType = [];
         $bySku = [];
+        // Количество и себестоимость: по SKU и по месяцам (из начислений, иначе из отчёта о реализации)
+        $qtyBySku = [];
+        $qtyMonth = [];
         $source = $accrualSrc ? 'accruals' : 'realization';
 
         if ($accrualSrc) {
@@ -191,7 +195,7 @@ final class Finance
             $sale = DB::all("SELECT DATE_FORMAT(day, '%Y-%m') ym, sku,
                     COALESCE(SUM(sale_amount),0) rev, COALESCE(SUM(CASE WHEN commission <> 0 THEN commission ELSE sale_commission END),0) comm,
                     COALESCE(SUM(bonus),0) bonus, COALESCE(SUM(coinvestment),0) coinv, COALESCE(SUM(sale_price),0) price_sum,
-                    COALESCE(SUM(seller_price),0) seller_sum, COUNT(*) n
+                    COALESCE(SUM(qty),0) qty, COUNT(*) n
                 FROM fin_accruals WHERE store_id IN ($in) AND day BETWEEN ? AND ? AND kind = 'sale'
                 GROUP BY ym, sku", [$from, $to]);
             foreach ($sale as $r) {
@@ -210,12 +214,20 @@ final class Finance
                 $months[$ym]['bonus'] += $bonus;
                 $months[$ym]['coinvest'] += $coinv;
                 $sku = (int) $r['sku'];
+                $q = (int) ($r['qty'] ?? 0);
+                $totals['qty'] += $q;
+                $months[$ym]['qty'] += $q;
                 if ($sku > 0) {
-                    $bySku[$sku] ??= self::blankSku($sku);
-                    $bySku[$sku]['revenue'] += $rev;
-                    $bySku[$sku]['commission'] += $comm;
-                    $bySku[$sku]['bonus'] += $bonus;
-                    $bySku[$sku]['coinvest'] += $coinv;
+                    $qtyBySku[$sku] = ($qtyBySku[$sku] ?? 0) + $q;
+                    $qtyMonth[$ym][$sku] = ($qtyMonth[$ym][$sku] ?? 0) + $q;
+                    if ($withSku) {
+                        $bySku[$sku] ??= self::blankSku($sku);
+                        $bySku[$sku]['revenue'] += $rev;
+                        $bySku[$sku]['commission'] += $comm;
+                        $bySku[$sku]['bonus'] += $bonus;
+                        $bySku[$sku]['coinvest'] += $coinv;
+                        $bySku[$sku]['qty'] += $q;
+                    }
                 }
             }
             // Услуги: доставка, комиссии, реклама, хранение, эквайринг и т. д.
@@ -241,20 +253,7 @@ final class Finance
                     $bySku[$sku]['categories'][$cat] = ($bySku[$sku]['categories'][$cat] ?? 0) + $amt;
                 }
             }
-            // Количество проданных единиц — из отчёта о реализации (в начислениях количества нет)
-            $qty = DB::all("SELECT month ym, sku, COALESCE(SUM(sales_qty - return_qty),0) qty
-                FROM fin_realization WHERE store_id IN ($in) AND month BETWEEN ? AND ? GROUP BY ym, sku",
-                [substr($from, 0, 7), substr($to, 0, 7)]);
-            foreach ($qty as $r) {
-                $sku = (int) $r['sku'];
-                if ($sku > 0 && $withSku) {
-                    $bySku[$sku] ??= self::blankSku($sku);
-                    $bySku[$sku]['qty'] += (int) $r['qty'];
-                }
-                $months[(string) $r['ym']] ??= self::blankTotals();
-                $months[(string) $r['ym']]['qty'] += (int) $r['qty'];
-                $totals['qty'] += (int) $r['qty'];
-            }
+            // Количество уже посчитано из начислений (поле qty строк «sale»)
         } else {
             // Отчёт о реализации: выручка, комиссия, доставка, бонусы и возвраты по месяцам
             $rows = DB::all("SELECT month ym, sku,
@@ -276,6 +275,11 @@ final class Finance
                 $stars = (float) $r['stars'];
                 $comp = (float) $r['comp'];
                 $qty = (int) $r['qty'] - (int) $r['ret_qty'];
+                $skuR = (int) $r['sku'];
+                if ($skuR > 0) {
+                    $qtyBySku[$skuR] = ($qtyBySku[$skuR] ?? 0) + $qty;
+                    $qtyMonth[$ym][$skuR] = ($qtyMonth[$ym][$skuR] ?? 0) + $qty;
+                }
                 $totals['revenue'] += $rev;
                 $totals['returns'] += $ret;
                 $totals['commission'] += $comm;
@@ -322,25 +326,34 @@ final class Finance
         foreach (DB::all("SELECT store_id, sku, cost_price FROM products WHERE store_id IN ($in) AND cost_price IS NOT NULL") as $p) {
             $costs[(int) $p['store_id']][(int) $p['sku']] = (float) $p['cost_price'];
         }
+        // Себестоимость: количество (начисления/реализация) × себестоимость SKU, в том числе по месяцам
+        $prodCosts = [];
+        foreach (DB::all("SELECT store_id, sku, cost_price FROM products WHERE store_id IN ($in) AND cost_price IS NOT NULL AND cost_price > 0") as $p) {
+            $prodCosts[(int) $p['sku']][] = (float) $p['cost_price'];
+        }
         $cost = 0.0;
-        $qtyBySku = [];
-        if ($accrualSrc) {
-            foreach (DB::all("SELECT sku, COALESCE(SUM(sales_qty - return_qty),0) qty FROM fin_realization
-                WHERE store_id IN ($in) AND month BETWEEN ? AND ? GROUP BY sku", [substr($from, 0, 7), substr($to, 0, 7)]) as $r) {
-                $qtyBySku[(int) $r['sku']] = (int) $r['qty'];
-            }
-        } else {
-            foreach ($bySku as $sku => $s) {
-                $qtyBySku[$sku] = (int) $s['qty'];
+        foreach ($qtyBySku as $sku => $q) {
+            foreach ($prodCosts[(int) $sku] ?? [] as $unitCost) {
+                $cost += $q * $unitCost;
             }
         }
-        foreach (DB::all("SELECT store_id, sku, cost_price FROM products WHERE store_id IN ($in) AND cost_price IS NOT NULL") as $p) {
-            $q = $qtyBySku[(int) $p['sku']] ?? 0;
-            $c = $q * (float) $p['cost_price'];
-            $cost += $c;
-            if (isset($bySku[(int) $p['sku']])) {
-                $bySku[(int) $p['sku']]['cost'] = $c;
+        if ($withSku) {
+            foreach ($bySku as $sku => $row) {
+                $c = 0.0;
+                foreach ($prodCosts[(int) $sku] ?? [] as $unitCost) {
+                    $c += (int) $row['qty'] * $unitCost;
+                }
+                $bySku[$sku]['cost'] = round($c, 2);
             }
+        }
+        foreach ($months as $ym => $m) {
+            $mc = 0.0;
+            foreach (($qtyMonth[$ym] ?? []) as $sku => $q) {
+                foreach ($prodCosts[(int) $sku] ?? [] as $unitCost) {
+                    $mc += $q * $unitCost;
+                }
+            }
+            $months[$ym]['cost'] = round($mc, 2);
         }
         $totals['cost'] = round($cost, 2);
 

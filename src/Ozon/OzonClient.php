@@ -195,7 +195,7 @@ final class OzonClient
         if ($with) {
             $body['with'] = $with;
         }
-        return $this->request('POST', '/v3/posting/fbo/get', $body);
+        return $this->request('POST', '/v2/posting/fbo/get', $body);
     }
 
     // ------------------------------------------------------------- товары, цены, остатки
