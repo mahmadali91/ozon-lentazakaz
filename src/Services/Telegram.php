@@ -175,7 +175,7 @@ final class Telegram
                         }
                     }
                 }
-                DB::exec('UPDATE orders SET notified_status = ? WHERE id = ?', [$o['status'], $o['id']]);
+                DB::exec('UPDATE postings SET notified_status = ? WHERE id = ?', [$o['status'], $o['id']]);
             }
             foreach ($recipients as $i => $rcp) {
                 if ($tgOn && $rcp['tg_chat_id']) {
