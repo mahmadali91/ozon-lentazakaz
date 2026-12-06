@@ -75,7 +75,7 @@ $fmt = static fn($v) => $v !== null ? num_ru((float) $v) : '—';
     </table>
   </div>
 </div>
-<?php if ($canEdit): ?><p class="muted small">Себестоимость сохраняется сразу после ввода (нажмите Enter или «Tab»). Маржа считается по тарифам Ozon из API; если тарифов ещё нет — по общим ставкам из настроек <a href="/app/prices">«Цены под маржу»</a>.</p><?php endif; ?>
+<?php if ($canEdit): ?><p class="muted small">Себестоимость указывайте в валюте кабинета Ozon (сейчас <?= e(currency_sign()) ?>), как и цены Ozon. Сохраняется сразу после ввода (Enter или «Tab»). Маржа считается по тарифам Ozon из API; если тарифов ещё нет — по общим ставкам из настроек <a href="/app/prices">«Цены под маржу»</a>.</p><?php endif; ?>
 <?php else: ?>
   <div class="card empty">
     <div class="ico"><?= icon('box', 30) ?></div>
@@ -83,6 +83,11 @@ $fmt = static fn($v) => $v !== null ? num_ru((float) $v) : '—';
     <p><?= $q !== '' ? 'Измените запрос.' : 'Товары появятся после первой синхронизации: подключите магазин Ozon с ролью «Товары» и «Цены».' ?></p>
     <a class="btn" href="/app/stores">Магазины</a>
   </div>
+<?php endif; ?>
+
+<?php if ($canEdit && $products): ?>
+  <p class="muted small">Себестоимость указывайте в валюте кабинета Ozon (сейчас <?= e(currency_sign()) ?>), как и цены Ozon.
+    Значение сохраняется сразу после ввода (Enter или «Tab»); маржа считается по тарифам Ozon из API.</p>
 <?php endif; ?>
 
 <?php if ($total > $per): ?>
