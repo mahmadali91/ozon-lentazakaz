@@ -38,6 +38,24 @@ if (($_SERVER['HTTPS'] ?? '') === 'on' || ($_SERVER['HTTP_X_FORWARDED_PROTO'] ??
     header('Strict-Transport-Security: max-age=31536000');
 }
 
+// HTTP → HTTPS. Панель хостинга может не редиректить (особенно при своём IP/прокси),
+// поэтому принудительно уводим на https, если в конфиге указан https-адрес.
+if (PHP_SAPI !== 'cli' && PHP_SAPI !== 'cli-server' && !headers_sent()) {
+    $isHttps = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https')
+        || (int) ($_SERVER['SERVER_PORT'] ?? 0) === 443;
+    $host = (string) ($_SERVER['HTTP_HOST'] ?? '');
+    $local = str_starts_with($host, '127.0.0.1') || str_starts_with($host, 'localhost') || str_contains($host, '.test');
+    $appUrl = rtrim((string) config('app.url', ''), '/');
+    if (!$isHttps && !$local && str_starts_with($appUrl, 'https://')) {
+        header('Location: ' . $appUrl . ($_SERVER['REQUEST_URI'] ?? '/'), true, 301);
+        exit;
+    }
+    if ($isHttps) {
+        header('Strict-Transport-Security: max-age=31536000; includeSubDomains');
+    }
+}
+
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 $uri = $_SERVER['REQUEST_URI'] ?? '/';
 $path = '/' . trim((string) parse_url($uri, PHP_URL_PATH), '/');
