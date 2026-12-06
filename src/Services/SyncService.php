@@ -389,7 +389,8 @@ final class SyncService
             $resp = $this->oz->productPrices([], $cursor, 1000);
             $items = (array) ($resp['items'] ?? []);
             foreach ($items as $item) {
-                if (!empty($item['sku'])) {
+                // В /v5/product/info/prices нет поля sku — товар определяется по product_id/offer_id
+                if (!empty($item['product_id']) || !empty($item['offer_id'])) {
                     ProductRepository::applyPrice((int) $this->store['id'], $item);
                     $count++;
                 }
@@ -556,6 +557,14 @@ final class SyncService
         if ($day === null) {
             $months = (int) ($this->plan['trial'] ?? 0) ? max(1, (int) config('app.trial_reports', 2)) : 12;
             $day = date('Y-m-01', strtotime('first day of this month') - ($months - 1) * 32 * 86400);
+            // Начинаем с месяца, за который уже есть отчёт о реализации: не тратим сотни пустых запросов
+            $firstReal = (string) (DB::value('SELECT MIN(month) FROM fin_realization WHERE store_id = ?', [$storeId]) ?: '');
+            if ($firstReal !== '') {
+                $cand = $firstReal . '-01';
+                if ($cand > $day) {
+                    $day = $cand;
+                }
+            }
         }
         $lastId = (string) ($state['last_id'] ?? '');
         $yesterday = date('Y-m-d', strtotime('yesterday'));
