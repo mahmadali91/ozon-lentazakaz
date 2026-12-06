@@ -667,7 +667,11 @@ final class SyncService
                     $coinvest = $num($comm['coinvestment'] ?? 0);
                     $deliveryTotal = $num($delivery['total_accrued'] ?? 0);
                     if ($saleAmount !== 0.0 || $commission !== 0.0 || $sellerPrice !== 0.0) {
-                        $qtySale = $salePrice > 0 ? max(1, (int) round($saleAmount / $salePrice)) : 0;
+                        // Количество берём из ответа Ozon (quantity); если его нет — оцениваем по сумме и цене
+                        $qtySale = (int) ($pr['quantity'] ?? 0);
+                        if ($qtySale <= 0 && $salePrice > 0) {
+                            $qtySale = max(1, (int) round($saleAmount / $salePrice));
+                        }
                         $put('sale', $sku, null, 'Реализация', $saleAmount, [
                             'sale_amount' => $saleAmount, 'sale_price' => $salePrice, 'seller_price' => $sellerPrice,
                             'commission' => $commission, 'sale_commission' => $saleCommission, 'bonus' => $bonus, 'coinvestment' => $coinvest,
