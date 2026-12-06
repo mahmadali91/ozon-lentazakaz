@@ -1,4 +1,4 @@
-# Лента заказов WB — корневой .htaccess для Beget / Apache.
+# Лента заказов Ozon — корневой .htaccess для Beget / Apache.
 # Позволяет разместить весь репозиторий прямо в public_html:
 # все запросы уходят в папку public/, служебные папки закрыты.
 Options -Indexes
@@ -6,6 +6,10 @@ DirectoryIndex index.php
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
+  # HTTP → HTTPS (за прокси Beget реальная схема приходит в X-Forwarded-Proto)
+  RewriteCond %{HTTP:X-Forwarded-Proto} !https
+  RewriteCond %{HTTPS} off
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
   # Закрываем исходники, конфиги, логи и служебные файлы
   RewriteRule ^(src|config|cron|database|storage|docs|tools|\.git)(/|$) - [F,L]
   RewriteRule ^(\.env|composer\.(json|lock)|README\.md)$ - [F,L]
