@@ -456,8 +456,9 @@ final class Finance
         foreach ((array) ($t['categories'] ?? []) as $v) {
             $fees += (float) $v;
         }
+        // bonus (баллы за скидки) уже входит в сумму реализации — к выплате повторно не добавляем
         $payout = (float) $t['revenue'] + (float) $t['returns'] + (float) $t['commission'] + $fees
-            + (float) $t['bonus'] + (float) $t['stars'] + (float) $t['coinvest'] + (float) $t['compensation'];
+            + (float) $t['stars'] + (float) $t['coinvest'] + (float) $t['compensation'];
         $profit = $payout - (float) $t['cost'] - (float) $t['tax'] - (float) $t['vat'] - (float) $t['expenses'] - (float) $t['weekly_expenses'];
         $t['fees_total'] = round($fees, 2);
         $t['payout'] = round($payout, 2);
@@ -475,7 +476,7 @@ final class Finance
         }
         $s['fees_total'] = round($fees, 2);
         $s['payout'] = round((float) $s['revenue'] + (float) $s['returns'] + (float) $s['commission'] + $fees
-            + (float) $s['bonus'] + (float) $s['stars'] + (float) $s['coinvest'] + (float) $s['compensation'], 2);
+            + (float) $s['stars'] + (float) $s['coinvest'] + (float) $s['compensation'], 2);
         $s['profit'] = round($s['payout'] - (float) $s['cost'], 2);
         $rev = (float) $s['revenue'] + (float) $s['returns'];
         $s['margin'] = $rev > 0 ? round($s['profit'] / $rev * 100, 1) : 0.0;

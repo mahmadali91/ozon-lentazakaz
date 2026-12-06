@@ -85,7 +85,10 @@ final class UnitEcon
             default => $item['commission_fbs'] ?? null,
         };
         $commPct = $comm !== null && (float) $comm > 0 ? (float) $comm : (float) $settings['commission'];
-        $acqPct = isset($item['acquiring']) && (float) $item['acquiring'] > 0 ? (float) $item['acquiring'] : (float) $settings['acquiring'];
+        // Ozon отдаёт acquiring абсолютной суммой за экземпляр, а не процентом; процент считаем от цены
+        $acqAbs = isset($item['acquiring']) && (float) $item['acquiring'] > 0
+            ? (float) $item['acquiring']
+            : round($price * (float) $settings['acquiring'] / 100, 2);
         if (str_starts_with($s, 'FBO')) {
             $parts = [$item['direct_flow_fbo'] ?? null, $item['last_mile_fbo'] ?? null];
             $ret = $item['return_flow_fbo'] ?? null;
@@ -106,7 +109,7 @@ final class UnitEcon
         if ($sum <= 0) {
             $sum = (float) $settings['logistics'];
         }
-        return ['fee_pct' => $commPct, 'acquiring_pct' => $acqPct, 'logistics' => round($sum, 2), 'return_fee' => $ret !== null ? round((float) $ret, 2) : 0.0];
+        return ['fee_pct' => $commPct, 'acquiring' => round($acqAbs, 2), 'logistics' => round($sum, 2), 'return_fee' => $ret !== null ? round((float) $ret, 2) : 0.0];
     }
 
     /**
@@ -128,7 +131,8 @@ final class UnitEcon
         $status = (string) ($posting['status'] ?? '');
 
         $commission = round($price * $fees['fee_pct'] / 100, 2);
-        $acquiring = round($price * $fees['acquiring_pct'] / 100, 2);
+        $acquiring = $fees['acquiring'];
+        $acqPct = $price > 0 ? round($acquiring / $price * 100, 2) : 0.0;
         $logistics = $fees['logistics'];
         $other = (float) $settings['other'];
         $vatPct = (float) ($store['vat_rate'] ?? $settings['vat']);
@@ -150,7 +154,7 @@ final class UnitEcon
                 'commission_pct' => $fees['fee_pct'],
                 'commission' => 0.0,
                 'commission_src' => '',
-                'acquiring_pct' => $fees['acquiring_pct'],
+                'acquiring_pct' => $acqPct,
                 'acquiring' => 0.0,
                 'logistics' => $loss,
                 'logistics_src' => $shipped ? 'логистика туда и обработка возврата по тарифу Ozon' : 'отмена до отгрузки — удержаний нет',
@@ -172,7 +176,7 @@ final class UnitEcon
             'commission_pct' => $fees['fee_pct'],
             'commission' => $commission,
             'commission_src' => $fees['fee_pct'] === (float) $settings['commission'] ? 'ставка из настроек — тариф Ozon для товара ещё не загружен' : 'тариф Ozon для категории и схемы',
-            'acquiring_pct' => $fees['acquiring_pct'],
+            'acquiring_pct' => $acqPct,
             'acquiring' => $acquiring,
             'logistics' => $logistics,
             'logistics_src' => $fees['logistics'] === (float) $settings['logistics'] ? 'из настроек — тариф Ozon для товара ещё не загружен' : 'тариф Ozon: обработка + магистраль + последняя миля',
@@ -219,16 +223,18 @@ final class UnitEcon
                 'return_flow_fbs' => $product['return_flow_fbs'] ?? null,
             ], $scheme, $settings);
             $commission = round($price * $fees['fee_pct'] / 100, 2);
-            $acquiring = round($price * $fees['acquiring_pct'] / 100, 2);
+            $acquiring = $fees['acquiring'];
             $profit = $cost === null ? null : round($price - $commission - $acquiring - $fees['logistics'] - $tax - (float) $settings['other'] - $cost, 2);
             // Цена, при которой маржа равна целевой: (себестоимость + логистика + прочие) / (1 − комиссия% − эквайринг% − налог% − маржа%)
-            $denom = 1 - ($fees['fee_pct'] + $fees['acquiring_pct'] + $taxPct) / 100 - $targetMargin / 100;
-            $targetPrice = $cost !== null && $denom > 0.01 ? round(($cost + $fees['logistics'] + (float) $settings['other']) / $denom, 0) : null;
+            $denom = 1 - ($fees['fee_pct'] + $taxPct) / 100 - $targetMargin / 100;
+            $targetPrice = $cost !== null && $denom > 0.01
+                ? round(($cost + $fees['logistics'] + (float) $settings['other'] + $acquiring) / $denom, 0)
+                : null;
             $out[$prefix] = [
                 'scheme' => $scheme,
                 'fee_pct' => $fees['fee_pct'],
                 'commission' => $commission,
-                'acquiring_pct' => $fees['acquiring_pct'],
+                'acquiring_pct' => $price > 0 ? round($acquiring / $price * 100, 2) : 0.0,
                 'acquiring' => $acquiring,
                 'logistics' => $fees['logistics'],
                 'return_fee' => $fees['return_fee'],
